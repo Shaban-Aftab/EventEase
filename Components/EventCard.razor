@@ -1,0 +1,74 @@
+@using EventEase.Data
+@rendermode InteractiveServer
+
+@* The Event Card: shows one event's fields, and can flip into an
+   edit view where the fields are wired up with two-way binding,
+   so typing in a box updates the event object straight away. *@
+
+<div class="card event-card h-100 shadow-sm">
+    @if (!editing)
+    {
+        <div class="card-body d-flex flex-column">
+            <h5 class="card-title">@EventItem.EventName</h5>
+            <h6 class="card-subtitle mb-2 text-muted">@EventItem.EventDate.ToString("ddd, dd MMM yyyy - HH:mm")</h6>
+            <p class="card-text mb-1"><strong>Where:</strong> @EventItem.Location</p>
+            <p class="card-text flex-grow-1">@EventItem.Description</p>
+            <div class="mt-auto d-flex gap-2">
+                <a class="btn btn-sm btn-primary" href="@($"event/{EventItem.Id}")">View details</a>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="StartEditing">Edit</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card-body">
+            <h5 class="card-title">Editing card</h5>
+
+            <div class="mb-2">
+                <label class="form-label small mb-1" for="name-@EventItem.Id">Event name</label>
+                <InputText id="@($"name-{EventItem.Id}")" @bind-Value="EventItem.EventName" class="form-control form-control-sm" />
+            </div>
+
+            <div class="mb-2">
+                <label class="form-label small mb-1" for="date-@EventItem.Id">Date and time</label>
+                <InputDate id="@($"date-{EventItem.Id}")" @bind-Value="EventItem.EventDate" class="form-control form-control-sm" />
+            </div>
+
+            <div class="mb-2">
+                <label class="form-label small mb-1" for="loc-@EventItem.Id">Location</label>
+                <InputText id="@($"loc-{EventItem.Id}")" @bind-Value="EventItem.Location" class="form-control form-control-sm" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small mb-1" for="desc-@EventItem.Id">Description</label>
+                <InputTextArea id="@($"desc-{EventItem.Id}")" @bind-Value="EventItem.Description" rows="2" class="form-control form-control-sm" />
+            </div>
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-success" @onclick="StopEditing">Done</button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Event EventItem { get; set; } = new();
+
+    private bool editing = false;
+
+    private void StartEditing()
+    {
+        editing = true;
+    }
+
+    private void StopEditing()
+    {
+        if (string.IsNullOrWhiteSpace(EventItem.EventName))
+        {
+            // never leave a card without a name
+            EventItem.EventName = "Untitled event";
+        }
+
+        editing = false;
+    }
+}

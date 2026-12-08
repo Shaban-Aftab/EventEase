@@ -1,0 +1,46 @@
+@page "/"
+@using EventEase.Data
+@inject EventService EventService
+
+<PageTitle>EventEase - Home</PageTitle>
+
+<div class="p-5 mb-4 rounded-3 hero-band">
+    <div class="container-fluid py-3">
+        <h1 class="display-5 fw-bold">EventEase</h1>
+        <p class="col-md-8 fs-5">
+            Find local events, register in a couple of clicks, and keep track
+            of everything you signed up for in one place.
+        </p>
+        <a class="btn btn-primary btn-lg me-2" href="events">Browse events</a>
+        <a class="btn btn-outline-secondary btn-lg" href="register">Sign in</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Upcoming events</h5>
+                    <p class="card-text">@EventService.GetEvents().Count events on the calendar right now.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Quick registration</h5>
+                    <p class="card-text">Sign in once, then register for any event without retyping your details.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Attendance tracking</h5>
+                    <p class="card-text">Mark events as attended and see your own attendance history.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

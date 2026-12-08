@@ -1,0 +1,68 @@
+@page "/register"
+@using EventEase.Data
+@using System.ComponentModel.DataAnnotations
+@rendermode InteractiveServer
+@inject UserService UserService
+
+<PageTitle>Sign in - EventEase</PageTitle>
+
+<div class="container">
+    <h1>Sign in</h1>
+
+    @if (!UserService.IsLoggedIn)
+    {
+        <p class="text-muted">Your details are kept for this session, so you only type them once.</p>
+
+        <EditForm class="col-md-6" model="form" OnValidSubmit="SignIn">
+            <DataAnnotationsValidator />
+
+            <div class="mb-3">
+                <label for="ses-name" class="form-label">Name</label>
+                <InputText id="ses-name" @bind-Value="form.Name" class="form-control" />
+                <ValidationMessage For="() => form.Name" class="text-danger small" />
+            </div>
+
+            <div class="mb-3">
+                <label for="ses-email" class="form-label">Email</label>
+                <InputText id="ses-email" @bind-Value="form.Email" class="form-control" />
+                <ValidationMessage For="() => form.Email" class="text-danger small" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Sign in</button>
+        </EditForm>
+    }
+    else
+    {
+        <div class="alert alert-success">
+            Signed in as <strong>@UserService.UserName</strong> (@UserService.Email).
+            This stays remembered while you move around the app.
+        </div>
+
+        <button class="btn btn-outline-secondary" @onclick="SignOut">Sign out</button>
+    }
+</div>
+
+@code {
+    private SignInForm form = new();
+
+    private void SignIn()
+    {
+        UserService.Login(form.Name.Trim(), form.Email.Trim());
+    }
+
+    private void SignOut()
+    {
+        UserService.Logout();
+        form = new SignInForm();
+    }
+
+    private class SignInForm
+    {
+        [Required(ErrorMessage = "Please type your name.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please type your email.")]
+        [EmailAddress(ErrorMessage = "That doesn't look like a valid email address.")]
+        public string Email { get; set; } = string.Empty;
+    }
+}

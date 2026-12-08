@@ -1,0 +1,26 @@
+@page "/events"
+@using EventEase.Data
+@inject EventService EventService
+
+<PageTitle>Events - EventEase</PageTitle>
+
+<div class="container">
+    <h1>Upcoming events</h1>
+    <p class="text-muted">Use Edit on a card to fix a typo or change the details - the changes are live straight away.</p>
+
+    @if (EventService.GetEvents().Count == 0)
+    {
+        <div class="alert alert-info">No events in the list yet. Come back soon!</div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (Event e in EventService.GetEvents())
+            {
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <EventCard EventItem="e" />
+                </div>
+            }
+        </div>
+    }
+</div>

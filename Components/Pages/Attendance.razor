@@ -1,0 +1,65 @@
+@page "/attendance"
+@using EventEase.Data
+@rendermode InteractiveServer
+@inject UserService UserService
+@inject AttendanceTracker AttendanceTracker
+
+<PageTitle>My attendance - EventEase</PageTitle>
+
+<div class="container">
+    <h1>My attendance</h1>
+
+    @if (!UserService.IsLoggedIn)
+    {
+        <div class="alert alert-info">
+            Sign in first and this page will list the events you registered for.
+            <a href="register" class="alert-link">Go to sign in</a>
+        </div>
+    }
+    else if (AttendanceTracker.GetRegistrationCount(UserService.Email) == 0)
+    {
+        <p>
+            @UserService.UserName, you haven't registered for anything yet.
+            <a href="events">Browse the events</a> and pick one.
+        </p>
+    }
+    else
+    {
+        <p class="text-muted">
+            You are registered for @AttendanceTracker.GetRegistrationCount(UserService.Email) event(s), @UserService.UserName.
+            Mark an event as attended after you've been.
+        </p>
+
+        <div class="list-group col-lg-8">
+            @foreach (Event e in AttendanceTracker.GetRegisteredEvents(UserService.Email))
+            {
+                bool went = AttendanceTracker.HasAttended(UserService.Email, e.Id);
+
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>@e.EventName</strong><br />
+                        <span class="text-muted small">@e.EventDate.ToString("ddd, dd MMM yyyy - HH:mm") - @e.Location</span>
+                    </div>
+
+                    @if (went)
+                    {
+                        <span class="badge attended-badge">Attended</span>
+                    }
+                    else
+                    {
+                        <button class="btn btn-sm btn-outline-success" @onclick='() => MarkAttended(e.Id)'>
+                            Mark attended
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private void MarkAttended(int eventId)
+    {
+        AttendanceTracker.MarkAttended(UserService.Email, eventId);
+    }
+}
