@@ -1,9 +1,11 @@
 @using EventEase.Data
+@using System.ComponentModel.DataAnnotations
 @rendermode InteractiveServer
 
 @* The Event Card: shows one event's fields, and can flip into an
-   edit view where the fields are wired up with two-way binding,
-   so typing in a box updates the event object straight away. *@
+   edit view where the fields are wired up with two-way binding.
+   The edit form is validated before anything is saved back,
+   so empty names, past dates or broken dates never reach the list. *@
 
 <div class="card event-card h-100 shadow-sm">
     @if (!editing)
@@ -25,27 +27,40 @@
             <h5 class="card-title">Editing card</h5>
 
             <div class="mb-2">
-                <label class="form-label small mb-1" for="name-@EventItem.Id">Event name</label>
+                <label class="form-label small mb-1" for="@($"name-{EventItem.Id}")">Event name</label>
                 <InputText id="@($"name-{EventItem.Id}")" @bind-Value="EventItem.EventName" class="form-control form-control-sm" />
+                @if (nameError != string.Empty)
+                {
+                    <span class="text-danger small">@nameError</span>
+                }
             </div>
 
             <div class="mb-2">
-                <label class="form-label small mb-1" for="date-@EventItem.Id">Date and time</label>
+                <label class="form-label small mb-1" for="@($"date-{EventItem.Id}")">Date and time</label>
                 <InputDate id="@($"date-{EventItem.Id}")" @bind-Value="EventItem.EventDate" class="form-control form-control-sm" />
+                @if (dateError != string.Empty)
+                {
+                    <span class="text-danger small">@dateError</span>
+                }
             </div>
 
             <div class="mb-2">
-                <label class="form-label small mb-1" for="loc-@EventItem.Id">Location</label>
+                <label class="form-label small mb-1" for="@($"loc-{EventItem.Id}")">Location</label>
                 <InputText id="@($"loc-{EventItem.Id}")" @bind-Value="EventItem.Location" class="form-control form-control-sm" />
+                @if (locationError != string.Empty)
+                {
+                    <span class="text-danger small">@locationError</span>
+                }
             </div>
 
             <div class="mb-3">
-                <label class="form-label small mb-1" for="desc-@EventItem.Id">Description</label>
+                <label class="form-label small mb-1" for="@($"desc-{EventItem.Id}")">Description</label>
                 <InputTextArea id="@($"desc-{EventItem.Id}")" @bind-Value="EventItem.Description" rows="2" class="form-control form-control-sm" />
             </div>
 
             <div class="d-flex gap-2">
-                <button class="btn btn-sm btn-success" @onclick="StopEditing">Done</button>
+                <button class="btn btn-sm btn-success" @onclick="SaveEdits">Done</button>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="CancelEditing">Cancel</button>
             </div>
         </div>
     }
@@ -56,19 +71,89 @@
 
     private bool editing = false;
 
+    private string nameError = string.Empty;
+    private string dateError = string.Empty;
+    private string locationError = string.Empty;
+
+    // snapshot of the card before editing, so Cancel can put it back
+    private string backupName = string.Empty;
+    private DateTime backupDate;
+    private string backupLocation = string.Empty;
+    private string backupDescription = string.Empty;
+
     private void StartEditing()
     {
+        backupName = EventItem.EventName;
+        backupDate = EventItem.EventDate;
+        backupLocation = EventItem.Location;
+        backupDescription = EventItem.Description;
+        ClearErrors();
         editing = true;
     }
 
-    private void StopEditing()
+    // Two-way binding writes straight into the event object, so the
+    // checks below decide whether those values are allowed to stay.
+    private void SaveEdits()
     {
+        ClearErrors();
+        bool valid = true;
+
         if (string.IsNullOrWhiteSpace(EventItem.EventName))
         {
-            // never leave a card without a name
-            EventItem.EventName = "Untitled event";
+            nameError = "The event name can't be empty.";
+            valid = false;
+        }
+        else if (EventItem.EventName.Trim().Length > 100)
+        {
+            nameError = "Keep the name under 100 characters.";
+            valid = false;
         }
 
+        // an unparseable date arrives as DateTime.MinValue, so the
+        // "way in the past" check catches broken input too
+        if (EventItem.EventDate < DateTime.Now)
+        {
+            if (EventItem.EventDate < new DateTime(2000, 1, 1))
+            {
+                dateError = "That doesn't look like a valid date - please pick one from the picker.";
+            }
+            else
+            {
+                dateError = "The event date can't be in the past.";
+            }
+            valid = false;
+        }
+
+        if (string.IsNullOrWhiteSpace(EventItem.Location))
+        {
+            locationError = "Please say where the event happens.";
+            valid = false;
+        }
+
+        if (!valid)
+        {
+            return;
+        }
+
+        EventItem.EventName = EventItem.EventName.Trim();
+        EventItem.Location = EventItem.Location.Trim();
         editing = false;
+    }
+
+    private void CancelEditing()
+    {
+        EventItem.EventName = backupName;
+        EventItem.EventDate = backupDate;
+        EventItem.Location = backupLocation;
+        EventItem.Description = backupDescription;
+        ClearErrors();
+        editing = false;
+    }
+
+    private void ClearErrors()
+    {
+        nameError = string.Empty;
+        dateError = string.Empty;
+        locationError = string.Empty;
     }
 }

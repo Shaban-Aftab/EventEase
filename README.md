@@ -6,8 +6,9 @@ keeping track of attendance. Built with .NET 8 as part of my coursework.
 ## What it does
 
 - **Event cards** - every event shows its name, date, location and description.
-  Each card has an Edit view wired up with two-way data binding, so changes to
-  a field update the event straight away.
+  Each card has an Edit view wired up with two-way data binding. Edits are
+  validated before they are kept (no empty names, no past or broken dates),
+  and Cancel puts the original values back.
 - **Routing** - pages for Home, Events, Sign in and My attendance, plus a
   details page per event (`/event/{id}`) and a friendly not-found page for
   unknown addresses.
@@ -18,6 +19,8 @@ keeping track of attendance. Built with .NET 8 as part of my coursework.
   the whole session, so forms come prefilled.
 - **Attendance tracker** - a scoped `AttendanceTracker` stores which events a
   user registered for and lets them mark events as attended.
+- **Performance** - the events list is paginated (6 cards per page) with the
+  sort done once and `@key` on each card, so it stays fast with large lists.
 
 ## Run it
 

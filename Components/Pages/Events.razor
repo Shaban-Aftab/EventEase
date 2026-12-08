@@ -1,26 +1,108 @@
 @page "/events"
 @using EventEase.Data
+@rendermode InteractiveServer
 @inject EventService EventService
 
 <PageTitle>Events - EventEase</PageTitle>
 
 <div class="container">
     <h1>Upcoming events</h1>
-    <p class="text-muted">Use Edit on a card to fix a typo or change the details - the changes are live straight away.</p>
+    <p class="text-muted">
+        Use Edit on a card to fix a typo or change the details - the changes are live straight away.
+        The list is split into pages so it stays quick even with lots of events.
+    </p>
 
-    @if (EventService.GetEvents().Count == 0)
+    @if (allEvents.Count == 0)
     {
         <div class="alert alert-info">No events in the list yet. Come back soon!</div>
     }
     else
     {
+        <p class="small text-muted">Showing @FirstOnPage-@LastOnPage of @allEvents.Count events (page @currentPage of @TotalPages).</p>
+
         <div class="row">
-            @foreach (Event e in EventService.GetEvents())
+            @foreach (Event e in PagedEvents())
             {
-                <div class="col-md-6 col-lg-4 mb-4">
+                <div class="col-md-6 col-lg-4 mb-4" @key="e.Id">
                     <EventCard EventItem="e" />
                 </div>
             }
         </div>
+
+        @if (TotalPages > 1)
+        {
+            <nav aria-label="Event list pages">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                        <button class="page-link" @onclick="GoToPreviousPage">Previous</button>
+                    </li>
+                    @for (int p = 1; p <= TotalPages; p++)
+                    {
+                        int pageNumber = p;
+                        <li class="page-item @(pageNumber == currentPage ? "active" : "")">
+                            <button class="page-link" @onclick='() => GoToPage(pageNumber)'>@pageNumber</button>
+                        </li>
+                    }
+                    <li class="page-item @(currentPage == TotalPages ? "disabled" : "")">
+                        <button class="page-link" @onclick="GoToNextPage">Next</button>
+                    </li>
+                </ul>
+            </nav>
+        }
     }
 </div>
+
+@code {
+    private const int PageSize = 6;
+
+    private List<Event> allEvents = new();
+    private int currentPage = 1;
+
+    protected override void OnInitialized()
+    {
+        // the service hands back the whole list already sorted,
+        // so the page only ever slices out the current chunk
+        allEvents = EventService.GetEvents();
+    }
+
+    private int TotalPages
+    {
+        get { return Math.Max(1, (int)Math.Ceiling(allEvents.Count / (double)PageSize)); }
+    }
+
+    private int FirstOnPage
+    {
+        get { return allEvents.Count == 0 ? 0 : (currentPage - 1) * PageSize + 1; }
+    }
+
+    private int LastOnPage
+    {
+        get { return Math.Min(currentPage * PageSize, allEvents.Count); }
+    }
+
+    private List<Event> PagedEvents()
+    {
+        // keep the page number sane even if the list shrinks
+        if (currentPage > TotalPages)
+        {
+            currentPage = TotalPages;
+        }
+
+        return allEvents.Skip((currentPage - 1) * PageSize).Take(PageSize).ToList();
+    }
+
+    private void GoToPage(int page)
+    {
+        currentPage = Math.Clamp(page, 1, TotalPages);
+    }
+
+    private void GoToPreviousPage()
+    {
+        GoToPage(currentPage - 1);
+    }
+
+    private void GoToNextPage()
+    {
+        GoToPage(currentPage + 1);
+    }
+}
